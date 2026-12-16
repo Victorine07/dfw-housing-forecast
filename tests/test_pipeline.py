@@ -71,3 +71,38 @@ def test_range_coverage():
     evaluation = evaluate_range(res)
     assert evaluation["coverage"] == pytest.approx(0.75)   # 20 is below its 10th quantile
     assert evaluation["crossing"] == 0
+
+
+def test_ranges_use_only_known_errors():
+    # the range at row i may only use errors of rows j <= i-2 (their actual is known 2 quarters later)
+    from dfw_housing.intervals import add_log_errors, empirical_interval, past_errors
+    res = pd.DataFrame({"actual": np.linspace(100, 200, 30), "pred_median": np.linspace(100, 200, 30) * 1.05})
+    res = add_log_errors(res)
+    assert len(past_errors(res, 20, horizon=2)) == 19
+    # changing a future error must not change today's range
+    changed = res.copy()
+    changed.loc[19:, "actual"] *= 3
+    assert empirical_interval(res).p10.iloc[20] == empirical_interval(changed).p10.iloc[20]
+
+
+def test_newsvendor_plan_and_cost():
+    from dfw_housing.decision import critical_ratio, expected_cost, plan_starts
+    # unsold home costs 6% of the price, a missed sale 20%: plan at the ~77th percentile
+    assert critical_ratio(0.06, 0.20) == pytest.approx(0.769, abs=1e-3)
+    log_err = np.random.default_rng(0).normal(0, 0.1, 500)
+    pred_log = np.log(1000)
+    p50 = plan_starts(pred_log, log_err, 0.5, 1.0)
+    p77 = plan_starts(pred_log, log_err, 0.769, 1.0)
+    assert p77 > p50
+    # the critical-ratio plan has a lower expected cost than the median plan
+    assert expected_cost(p77, pred_log, log_err, 1.0, 6, 20) < expected_cost(p50, pred_log, log_err, 1.0, 6, 20)
+
+
+def test_scenario_rows():
+    from dfw_housing.decision import scenario_features
+    quarterly = fake_quarterly()
+    origin = quarterly.index[40]                         # Q1 origin -> target Q3
+    scenarios = scenario_features(quarterly, origin, [6.0, 7.0], horizon=2)
+    assert list(scenarios.rate_target) == [6.0, 7.0]
+    assert (scenarios.q3 == 1).all() and (scenarios[["q2", "q4"]] == 0).all().all()
+    assert scenarios.log_permits_yoy.iloc[0] == np.log(quarterly.permits.iloc[38])   # same quarter last year

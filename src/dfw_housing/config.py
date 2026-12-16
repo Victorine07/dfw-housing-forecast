@@ -20,3 +20,12 @@ horizon = 2                     # predicting t+2 (2 quarters ahead)
 # features used by the model
 cols = ["log_permits_now", "log_permits_yoy", "rate_now", "rate_target", "q2", "q3", "q4"]
 target = "log_target"
+
+# Q1 2027 starts decision (illustrative assumptions for a large DFW builder)
+origin = "2026-09-30"                  # last complete quarter (Q3 2026); the target is Q1 2027
+rate_scenarios = [6.50, 7.20, 7.75]    # 30-year rate in Q1 2027 (7.20% is close to the current rate)
+market_share = 0.15                    # builder's share of DFW single-family permits
+home_price = 370_000                   # average sale price
+carrying_cost = 0.03                   # cost of holding an unsold home for a quarter (% of price)
+extra_incentive = 0.03                 # incentive needed to sell it, e.g. a rate buydown (% of price)
+gross_margin = 0.20                    # margin lost on a missed sale (% of price)
