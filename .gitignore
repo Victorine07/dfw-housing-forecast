@@ -1,0 +1,13 @@
+# local notes and drafts (not published)
+_prep/
+
+# data is downloaded from FRED by src/dfw_starts/data.py
+data/*.csv
+results/
+
+# Python / Jupyter
+__pycache__/
+*.egg-info/
+.ipynb_checkpoints/
+.pytest_cache/
+.DS_Store
